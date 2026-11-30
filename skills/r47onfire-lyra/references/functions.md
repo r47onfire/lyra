@@ -4,8 +4,9 @@
 
 ### `autopropertyDeep`
 Wraps a plain object (a fresh one by default) so that any missing string key
-read through it creates a new empty namespace on the spot, at any depth. See
-the module documentation for the exact rules.
+read through it creates a new empty namespace on the spot, at any depth.
+(Arrays and class instances are ignored; only plain objects are extended, and
+only if it's not a well-known key like `then` or `valueOf`.)
 ```ts
 autopropertyDeep(root: object): AutoNamespace
 ```
