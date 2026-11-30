@@ -4,6 +4,8 @@
  */
 
 import { Random_shuffle_inPlace } from "@r47onfire/game-math";
+import { resolveKey } from "./catalog";
+import { SubstitutionError } from "./parse";
 import type { FilterFunction } from "./format";
 
 const typeFilter: FilterFunction = (value) => {
@@ -30,6 +32,32 @@ const joinFilter: FilterFunction = (value, args, helpers) => {
                   : String(element),
         )
         .join(args[0]?.get());
+};
+
+/**
+ * Plucks a path out of every element of an array: `{items|map{.id}}`.
+ *
+ * The one argument is a dotted path anchored at the element, jq-style:
+ * `.id`, `.a.b`, `.0` (an array index), or `.` alone for the element itself.
+ * The result is a new array of the resolved values, raw -- not stringified --
+ * so it composes with whatever filter comes next. A path that does not
+ * resolve on an element yields `undefined` in that slot. A non-array input
+ * is returned unchanged.
+ */
+const mapFilter: FilterFunction = (value, args, helpers) => {
+    if (!Array.isArray(value)) return value;
+    const source = args[0]?.source;
+    if (source === undefined || !source.startsWith(".")) {
+        throw new SubstitutionError(
+            'map needs one path argument starting with ".", like {.id}',
+        );
+    }
+    const path = source.slice(1);
+    return value.map((element) =>
+        path === ""
+            ? element
+            : resolveKey(element, path, helpers.context.values),
+    );
 };
 
 /**
@@ -120,6 +148,7 @@ const stickyFilter = chooser(
 export const builtinFilters: Record<string, FilterFunction> = {
     type: typeFilter,
     join: joinFilter,
+    map: mapFilter,
     switch: switchFilter,
     random: randomFilter,
     cycle: cycleFilter,

@@ -41,8 +41,11 @@ export interface FormatContext {
 /** What a filter is given to work with besides its input value and arguments. */
 export interface FilterHelpers {
     readonly context: FormatContext;
-    /** Formats a template string in the current data and context. */
-    format(template: string): string;
+    /**
+     * Formats a template string in the current data and context If `data2` is
+     * given, replaces the data.
+     */
+    format(template: string, data?: unknown): string;
 }
 
 /**
@@ -222,8 +225,8 @@ export class Formatter {
         }
         const helpers: FilterHelpers = {
             context: this.context,
-            format: (template) =>
-                this.#formatNodes(this.#parse(template), data, [
+            format: (template, data2: unknown = data) =>
+                this.#formatNodes(this.#parse(template), data2, [
                     node.source,
                     ...chain,
                 ]),

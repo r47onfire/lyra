@@ -98,7 +98,7 @@ describe("filters", () => {
         expect(format("{0|type}", [null])).toBe("null");
         expect(format("{0|type}", [[1]])).toBe("array");
         expect(format("{0|type}", [{ a: 1 }])).toBe("object");
-        class FooBar {}
+        class FooBar { }
         expect(format("{0|type}", [new FooBar()])).toBe("FooBar");
     });
 
@@ -119,27 +119,28 @@ describe("filters", () => {
         expect(format("{items}", { items: [1, "two", 3] })).toBe("1,two,3");
     });
 
-    test("switch", () => {
-        const template =
-            "{role|switch{admin}{Administrator}{member}{Member}{Unknown role}}";
-        expect(format(template, { role: "admin" })).toBe("Administrator");
-        expect(format(template, { role: "member" })).toBe("Member");
-        expect(format(template, { role: "guest" })).toBe("Unknown role");
-    });
+    describe("switch", () => {
+        test("switch", () => {
+            const template =
+                "{role|switch{admin}{Administrator}{member}{Member}{Unknown role}}";
+            expect(format(template, { role: "admin" })).toBe("Administrator");
+            expect(format(template, { role: "member" })).toBe("Member");
+            expect(format(template, { role: "guest" })).toBe("Unknown role");
+        });
 
-    test("switch no default", () => {
-        expect(
-            format("{role|switch{admin}{Administrator}}", { role: "guest" }),
-        ).toBe("");
-    });
-
-    test("unselected switch case is never evaluated", () => {
-        const f = new Formatter();
-        const template = "{x|switch{a}{A}{b}{{|cycle{p}{q}}}}";
-        expect(f.format(template, { x: "a" })).toBe("A");
-        // The cycle in the unselected case must not have advanced.
-        expect(f.format("{|cycle{p}{q}}")).toBe("p");
-        expect(f.format(template, { x: "b" })).toBe("q");
+        test("no default", () => {
+            expect(
+                format("{role|switch{admin}{Administrator}}", { role: "guest" }),
+            ).toBe("");
+        });
+        test("unselected case is never evaluated", () => {
+            const f = new Formatter();
+            const template = "{x|switch{a}{A}{b}{{|cycle{p}{q}}}}";
+            expect(f.format(template, { x: "a" })).toBe("A");
+            // The cycle in the unselected case must not have advanced.
+            expect(f.format("{|cycle{p}{q}}")).toBe("p");
+            expect(f.format(template, { x: "b" })).toBe("q");
+        });
     });
 
     test("filter from data", () => {
@@ -148,6 +149,56 @@ describe("filters", () => {
             shout: (value: unknown) => String(value).toUpperCase(),
         };
         expect(format("{name|shout}", data)).toBe("HELLO");
+    });
+
+    describe("map", () => {
+        test("map", () => {
+            const data = { items: [{ id: "a" }, { id: "b" }, { id: "c" }] };
+            expect(format("{items|map{.id}|join{..}}", data)).toBe("a..b..c");
+        });
+
+        test("with .", () => {
+            expect(format("{items|map{.}|join{-}}", { items: [1, 2, 3] })).toBe(
+                "1-2-3",
+            );
+        });
+
+        test("walks paths", () => {
+            const data = { items: [{ a: { b: "x" } }, { a: { b: "y" } }] };
+            expect(format("{items|map{.a.b}|join}", data)).toBe("x,y");
+            const rows = { rows: [[1, 2], [3, 4]] };
+            expect(format("{rows|map{.1}|join}", rows)).toBe("2,4");
+        });
+
+        test("leaves an unresolvable path empty", () => {
+            const data = { items: [{ id: "a" }, {}] };
+            expect(format("{items|map{.id}|join{..}}", data)).toBe("a..");
+        });
+
+        test("returns raw values, not strings", () => {
+            const data = {
+                items: [{ n: 1 }, { n: 2 }],
+                check: (value: unknown) =>
+                    Array.isArray(value) &&
+                        value.every((v) => typeof v === "number")
+                        ? "raw"
+                        : "cooked",
+            };
+            expect(format("{items|map{.n}|check}", data)).toBe("raw");
+        });
+
+        test("on a non-array is a no-op", () => {
+            expect(format("{x|map{.id}}", { x: "hello" })).toBe("hello");
+        });
+
+        test("without a path argument is an error", () => {
+            expect(() => format("{items|map}", { items: [] })).toThrow(
+                SubstitutionError,
+            );
+            expect(() => format("{items|map{id}}", { items: [] })).toThrow(
+                SubstitutionError,
+            );
+        });
     });
 
     test("unknown filter error", () => {

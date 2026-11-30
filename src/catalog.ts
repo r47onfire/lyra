@@ -89,6 +89,7 @@ export const resolveKey = (
     key: string,
     context: Record<string, unknown>,
 ): unknown => {
+    if (key === ".") return context;
     let segments = key.split(".");
     let hops: string[] = [];
     for (;;) {
