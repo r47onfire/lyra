@@ -38,17 +38,19 @@ export type TemplateNode = TextNode | PlaceholderNode;
 
 const FILTER_NAME_CHAR = /\p{XID_Continue}/u;
 
-class Parser {
-    private pos = 0;
-
-    constructor(private readonly src: string) {}
+/**
+ * Parses a template string into a node list. Throws a {@link SubstitutionError}
+ * on malformed templates.
+ */
+export const parseTemplate = (src: string): TemplateNode[] => {
+    let pos = 0;
 
     /**
      * Parses a sequence of text and placeholders. When `stopAtCloseBrace` is
      * set, stops before the first unmatched `}` (leaving it unconsumed) so the
      * caller can consume it as the end of an argument.
      */
-    parseNodes(stopAtCloseBrace: boolean): TemplateNode[] {
+    const parseNodes = (stopAtCloseBrace: boolean): TemplateNode[] => {
         const nodes: TemplateNode[] = [];
         let text = "";
         const flush = () => {
@@ -57,62 +59,62 @@ class Parser {
                 text = "";
             }
         };
-        while (this.pos < this.src.length) {
-            const ch = this.src[this.pos]!;
+        while (pos < src.length) {
+            const ch = src[pos]!;
             if (ch === "\\") {
-                const next = this.src[this.pos + 1];
+                const next = src[pos + 1];
                 if (next === undefined) {
                     text += "\\";
-                    this.pos++;
+                    pos++;
                 } else {
                     text += next;
-                    this.pos += 2;
+                    pos += 2;
                 }
             } else if (ch === "{") {
                 flush();
-                nodes.push(this.#parsePlaceholder());
+                nodes.push(parsePlaceholder());
             } else if (ch === "}" && stopAtCloseBrace) {
                 flush();
                 return nodes;
             } else {
                 text += ch;
-                this.pos++;
+                pos++;
             }
         }
         flush();
         return nodes;
-    }
+    };
 
     /** Parses one placeholder; the current character must be `{`. */
-    #parsePlaceholder(): PlaceholderNode {
-        const start = this.pos;
-        this.pos++; // consume "{"
-        const key = this.#parseKey();
+    const parsePlaceholder = (): PlaceholderNode => {
+        const start = pos;
+        pos++; // consume "{"
+        const key = parseKey();
         const filters: FilterCall[] = [];
-        while (this.src[this.pos] === "|") {
-            this.pos++; // consume "|"
-            filters.push(this.#parseFilterCall());
+        while (src[pos] === "|") {
+            pos++; // consume "|"
+            filters.push(parseFilterCall());
         }
-        if (this.src[this.pos] !== "}") {
+        if (src[pos] !== "}") {
             throw new SubstitutionError(
-                `unterminated placeholder at index ${start} in template ${JSON.stringify(this.src)}`,
+                `unterminated placeholder at index ${start} in template ${JSON.stringify(src)}`,
             );
         }
-        this.pos++; // consume "}"
+        pos++; // consume "}"
         return {
             kind: "placeholder",
             key,
             filters,
-            source: this.src.slice(start, this.pos),
+            source: src.slice(start, pos),
         };
-    }
+    };
 
     /**
      * Parses a placeholder's key: literal key text (dots included) mixed with
      * nested placeholders, stopping at the first `|` or `}` of this level.
      * Returns null when the key is empty (a headless pipeline).
      */
-    #parseKey(): TemplateNode[] | null {
+    const parseKey = (): TemplateNode[] | null => {
         const nodes: TemplateNode[] = [];
         let text = "";
         const flush = () => {
@@ -121,67 +123,58 @@ class Parser {
                 text = "";
             }
         };
-        while (this.pos < this.src.length) {
-            const ch = this.src[this.pos]!;
+        while (pos < src.length) {
+            const ch = src[pos]!;
             if (ch === "|" || ch === "}") {
                 break;
             } else if (ch === "\\") {
-                const next = this.src[this.pos + 1];
+                const next = src[pos + 1];
                 if (next === undefined) {
                     text += "\\";
-                    this.pos++;
+                    pos++;
                 } else {
                     text += next;
-                    this.pos += 2;
+                    pos += 2;
                 }
             } else if (ch === "{") {
                 flush();
-                nodes.push(this.#parsePlaceholder());
+                nodes.push(parsePlaceholder());
             } else {
                 text += ch;
-                this.pos++;
+                pos++;
             }
         }
         flush();
         return nodes.length ? nodes : null;
-    }
+    };
 
     /** Parses one filter call; the leading `|` is already consumed. */
-    #parseFilterCall(): FilterCall {
+    const parseFilterCall = (): FilterCall => {
         let name = "";
-        while (
-            this.pos < this.src.length &&
-            FILTER_NAME_CHAR.test(this.src[this.pos]!)
-        ) {
-            name += this.src[this.pos];
-            this.pos++;
+        while (pos < src.length && FILTER_NAME_CHAR.test(src[pos]!)) {
+            name += src[pos];
+            pos++;
         }
         if (!name) {
             throw new SubstitutionError(
-                `expected a filter name at index ${this.pos} in template ${JSON.stringify(this.src)}`,
+                `expected a filter name at index ${pos} in template ${JSON.stringify(src)}`,
             );
         }
         const args: TemplateArg[] = [];
-        while (this.src[this.pos] === "{") {
-            this.pos++; // consume "{"
-            const argStart = this.pos;
-            const nodes = this.parseNodes(true);
-            if (this.src[this.pos] !== "}") {
+        while (src[pos] === "{") {
+            pos++; // consume "{"
+            const argStart = pos;
+            const nodes = parseNodes(true);
+            if (src[pos] !== "}") {
                 throw new SubstitutionError(
-                    `unterminated filter argument at index ${argStart - 1} in template ${JSON.stringify(this.src)}`,
+                    `unterminated filter argument at index ${argStart - 1} in template ${JSON.stringify(src)}`,
                 );
             }
-            args.push({ nodes, source: this.src.slice(argStart, this.pos) });
-            this.pos++; // consume "}"
+            args.push({ nodes, source: src.slice(argStart, pos) });
+            pos++; // consume "}"
         }
         return { name, args };
-    }
-}
+    };
 
-/**
- * Parses a template string into a node list. Throws a {@link SubstitutionError}
- * on malformed templates.
- */
-export const parseTemplate = (src: string): TemplateNode[] => {
-    return new Parser(src).parseNodes(false);
+    return parseNodes(false);
 };
