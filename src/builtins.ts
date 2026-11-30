@@ -6,7 +6,7 @@
 import { Random_shuffle_inPlace } from "@r47onfire/game-math";
 import type { FilterFunction } from "./format";
 
-const typeFilter: FilterFunction = (value, args, helpers) => {
+const typeFilter: FilterFunction = (value) => {
     if (value === null) return "null";
     if (Array.isArray(value)) return "array";
     const cons = value?.constructor ?? Math.min;
@@ -44,7 +44,6 @@ const switchFilter: FilterFunction = (value, args) => {
     let i;
     for (i = 0; i + 1 < args.length; i += 2) {
         if (args[i]!.get() === target) return args[i + 1]!.get();
-        i += 2;
     }
     if (i < args.length) return args[i]!.get();
     return "";
