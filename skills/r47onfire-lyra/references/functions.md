@@ -41,6 +41,15 @@ resolveKey(root: unknown, key: string, context: Record<string, unknown>): unknow
 
 ## format
 
+### `stringifyValue`
+Turns a pipeline's final value into output text.
+```ts
+stringifyValue(value: unknown): string
+```
+**Parameters:**
+- `value: unknown`
+**Returns:** `string`
+
 ### `format`
 One-shot formatting with a throwaway formatter: no catalog, empty context.
 ```ts
@@ -50,15 +59,6 @@ format(template: string, data?: unknown, options?: FormatterOptions): string
 - `template: string`
 - `data: unknown` (optional)
 - `options: FormatterOptions` (optional)
-**Returns:** `string`
-
-### `stringifyValue`
-Turns a pipeline's final value into output text.
-```ts
-stringifyValue(value: unknown): string
-```
-**Parameters:**
-- `value: unknown`
 **Returns:** `string`
 
 ## locale

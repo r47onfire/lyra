@@ -14,18 +14,15 @@ inherited types on purpose: they are probed keys and do not autovivify.)
 
 ## format
 
-### `FilterFunction`
-A filter receives the pipeline's current value (raw, not stringified) plus
-its arguments, and returns the next value. The final value of a pipeline is
-stringified.
+### `OnMissing`
+What a missing key does when it has no filters to consume it.
 ```ts
-(value: unknown, args: LazyArg[], helpers: FilterHelpers) => unknown
+"keep" | "empty" | "throw"
 ```
 
-### `FilterHelpers`
-What a filter is given to work with besides its input value and arguments.
+### `LazyArg`
 **Properties:**
-- `context: FormatContext`
+- `source: string` — The raw source text between the argument's braces.
 
 ### `FormatContext`
 The ambient state shared by every format operation of one formatter.
@@ -36,17 +33,32 @@ can see.
 - `state: Map<string, unknown>` — Per-instance state for stateful filters, keyed by the filter's encoded
 arguments.
 
-### `LazyArg`
+### `FilterHelpers`
+What a filter is given to work with besides its input value and arguments.
 **Properties:**
-- `source: string` — The raw source text between the argument's braces.
+- `context: FormatContext`
 
-### `OnMissing`
-What a missing key does when it has no filters to consume it.
+### `FilterFunction`
+A filter receives the pipeline's current value (raw, not stringified) plus
+its arguments, and returns the next value. The final value of a pipeline is
+stringified.
 ```ts
-"keep" | "empty" | "throw"
+(value: unknown, args: LazyArg[], helpers: FilterHelpers) => unknown
 ```
 
 ## parse
+
+### `TextNode`
+A literal run of text in a template.
+**Properties:**
+- `kind: "text"`
+- `text: string`
+
+### `TemplateArg`
+A brace-delimited template used as a filter argument.
+**Properties:**
+- `nodes: TemplateNode[]`
+- `source: string` — The raw source text between the braces.
 
 ### `FilterCall`
 One filter invocation in a pipeline: a name plus its arguments.
@@ -64,19 +76,7 @@ headless pipeline.
 - `filters: FilterCall[]`
 - `source: string` — The raw source text of this placeholder, braces included.
 
-### `TemplateArg`
-A brace-delimited template used as a filter argument.
-**Properties:**
-- `nodes: TemplateNode[]`
-- `source: string` — The raw source text between the braces.
-
 ### `TemplateNode`
 ```ts
 TextNode | PlaceholderNode
 ```
-
-### `TextNode`
-A literal run of text in a template.
-**Properties:**
-- `kind: "text"`
-- `text: string`
