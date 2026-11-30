@@ -1,5 +1,6 @@
 {
     "name": "@r47onfire/lyra",
+    "private": true,
     "version": "0.1.0",
     "description": "A game-oriented string substitution library: dotted-key catalogs with redirects, pipe filters with template arguments, and Inform-style random text.",
     "main": "src/index.ts",
