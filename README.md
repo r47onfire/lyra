@@ -1,50 +1,141 @@
-# bun-typescript-template
+# Lyra
 
-Quick template to get started with a TypeScript project using [Bun](https://bun.com) with Jest-style unit tests, possibly an NPM package, and/or a Github Pages site, optionally with TypeDoc documentation.
+A game-oriented string substitution library.
 
-- Source files go in `src/`
-- Test files go in `test/`
-- Build scripts and helpers go in `scripts/`
-- Website sources (raw HTML + website-only glue code) go in `website/`
-- Prose documentation guides go in `guides/`
-- Build artifacts go in `dist/` - gitignore'd
-- Website build files go in `docs/` - gitignore'd
+- **Templates** with `{key|filter{arg}}` placeholders -- Python
+  `str.format`-flavored keys, Jinja-flavored pipes, and filter arguments that
+  are brace-delimited templates themselves, almost like jq filters but with
+  strings.
+- **Catalogs**: nested trees of templates addressed by dotted keys, Minecraft
+  `.lang` style -- keys are abstract and nothing is looked up until a string is
+  needed. A **redirect** node sends a key prefix into another namespace, which
+  is how a `msg.` prefix resolves to the the current language without string
+  hacks.
+- **Context**: ambient values (`lang`, `inputType`, ...) supplied by the host,
+  visible to every lookup and to redirect targets.
+- **Choosers**: Inform-style substitutions that vary from call to call --
+  random, cycling, stopping, shuffle-bag, sticky -- with their state kept in the
+  format context.
 
-Getting started:
+## Quick start
 
-1. update the `package.json` fields: name, version, description, repository, keywords, author, license (and update the LICENSE file if license is different)
-1. to build: `bun run build`
-1. to test website: `bun run dev` and open <http://localhost:8000/>
+```ts
+import { Formatter, redirect, pickLanguage } from "@r47onfire/lyra";
 
-## NPM package
+const catalog = {
+    msg: redirect("{lang}"),
+    en: { welcome: "Hello, {name}! You have {items.length} items." },
+    es: { welcome: "Hola, {name}! Tienes {items.length} cosas." },
+    ja: {
+        welcome:
+            "こんにちは、{name}さん！{items.length}個のアイテムをお持ちです。",
+    },
+};
 
-If you want to publish as an NPM package:
+const lang = pickLanguage(Object.keys(catalog), navigator.languages);
+const fmt = new Formatter({ catalog, context: { lang } });
 
-1. make sure to remove `"private": true` from `package.json`
-1. make the first release manually as normal `npm publish`
-1. once it is on NPM, when you make a new version, bump the version in `package.json` and then manually trigger `.github/workflows/publish-package.yaml`
-1. if tests fail, it will not publish
+fmt.lookup("msg.welcome", { name: "Ada", items: ["rope", "lamp"] });
+// -> "Hello, Ada! You have 2 items." (with lang === "en")
+// -> "Hola, Ada! Tienes 2 cosas." (with lang === "es")
+// -> "こんにちは、Adaさん！2個のアイテムをお持ちです。" (with lang === "ja")
+```
 
-If you don't want to publish as an NPM package:
+One-shot formatting without a catalog is just `format(template, data)`.
 
-1. delete `.github/workflows/publish-package.yaml`
+## Template syntax
 
-## website
+A placeholder is a pipeline: an optional key, then any number of filters.
 
-If you have a website (docs, demo, etc):
+```text
+{player.name}
+{0|type}
+{items|join{, }}
+{role|switch{admin}{Administrator}{member}{Member}{Unknown role}}
+{|cycle{Hello}{Hi}{Hey}}
+{{lang}.msg}
+```
 
-1. put your html files in `website/`
-1. put your markdown guides in `guides/`
-1. if there is more than just `index.html`, make sure to list them as entrypoints in `scripts/build-website.ts`
-1. there is a custom plugin that allows Markdown in elements that look like `<div markdown="block">markdown here</div>`
-1. uncomment the "push" event in `.github/workflows/website.yaml` if you want to automatically rebuild on every push (it is commented to prevent the workflow from instantly failing when you create the new repo from this template)
+- **Keys** are dotted paths (`player.name`) or positional indices (`0`) into the
+  data. Arrays expose their indices and a `length` key. Lookup order is: the
+  call's data, then the catalog, then the context.
+- **Nested keys**: a key may itself contain placeholders, which are formatted
+  first to produce the key: `{{lang}.msg}`.
+- **Headless pipelines**: with no key, the initial value is null and the first
+  filter acts as a source. This is how the choosers are used.
+- **Filters** are functions found by name in the data, the catalog, the context,
+  or the built-ins (in that order). A filter receives the pipeline's current
+  value _raw_ (so `join` sees the actual array) plus its arguments, and returns
+  the next value; the final value is stringified.
+- **Filter arguments are templates**, formatted in the same data and context --
+  but _lazily_: an argument is only formatted when the filter asks for it, so an
+  unselected `switch` case or an unchosen `cycle` option is never evaluated. A
+  placeholder used inside an argument needs its own braces:
+  `{x|switch{b}{{|cycle{p}{q}}}}`.
+- **Composition**: a string stored in a tree is itself a template. If `greeting`
+  is `"Hello, {name}"`, then `{greeting}` expands it. Composition recurses up to
+  a depth cap; a self-referential value is an error, not a hang. (A stored
+  string that does not parse as a template is used raw.)
+- **Escapes**: a backslash escapes the next character anywhere, so `\{`, `\}`
+  and `\|` are literals.
+- **Missing keys**: by default a missing key with no filters is left in the
+  output as-is (`onMissing: "keep"`); `"empty"` substitutes nothing and
+  `"throw"` raises a `SubstitutionError`. A missing key _with_ filters runs the
+  pipeline starting from `undefined`.
 
-If you don't have a website or documentation:
+## Built-in filters
 
-1. delete the entire `website/` directory
-1. delete `.github/workflows/website.yaml`
-1. delete `typedoc.json`
-1. delete `scripts/build-website.ts`
-1. possibly merge the two build scripts
-1. delete the `build:website`, `clean-docs`, `dev`, `dev:watch`, and `dev:serve` scripts from `package.json`
-1. remove the website-only dependencies (markdown-it, typedoc, node-html-parser, etc)
+| Filter               | Meaning                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`               | The value's type name: `null`, `array`, its `.constructor.name`, or its `typeof`.                                                                                                    |
+| `join{sep}`          | Joins an array, formatting each element. The separator is its first argument (default `,`); `join{}` joins with nothing.                                                             |
+| `switch{k}{body}...` | Alternating key/body argument pairs; the first key whose formatted text equals the stringified input wins, and its body is the result. A trailing lone argument is the default body. |
+| `random{...}`        | A random option, every time.                                                                                                                                                         |
+| `cycle{...}`         | Options in order, wrapping around forever.                                                                                                                                           |
+| `stopping{...}`      | Options in order, then the last one forever.                                                                                                                                         |
+| `shuffle{...}`       | Each option once before any repeats, in random order.                                                                                                                                |
+| `sticky{...}`        | One random option, the same forever after.                                                                                                                                           |
+
+The choosers ignore their input value. Their state is keyed by the filter name
+and the encoded argument sources -- two textually different substitutions never
+share state -- and is stored in the format context, so it lives exactly as long
+as the context does: a fresh `Formatter` resets every cycle and re-rolls every
+sticky. The randomness source is the context's `rng` (default `Math.random`),
+which a host can seed for deterministic tests and replays.
+
+## Catalogs and redirects
+
+A catalog is a plain nested tree: records, arrays, strings, functions, and
+redirects. `lookup(key, data)` resolves a key and formats what it finds; a
+missing key returns itself
+
+A redirect is created with `redirect(target)`, where the target is a _key
+template_ whose `{name}` placeholders are filled from the context only:
+
+```ts
+const catalog = {
+    msg: redirect("{lang}"), // msg.welcome -> en.welcome when lang is "en"
+    ctl: redirect("c.{inputType}"), // ctl.move -> c.gamepad.move on a gamepad
+    en: { welcome: "Welcome!" },
+    es: { welcome: "¡Bienvenidos!", }
+    c: {
+        gamepad: { move: "Left stick" },
+        keyboard: { move: "WASD" },
+    },
+};
+```
+
+Redirects resolve during key lookup, never during string substitution; they may
+sit at any depth and may chain (up to a hop limit -- a cycle is an error). Note
+that a redirect lives at the _alias_ key (`msg`, `ctl`): a target that routes
+back through the redirect's own key is a cycle, by the same rule as symlinks.
+
+`pickLanguage(available, preferred)` picks the best available language tag for a
+list of preferred tags, scoring exact matches above language-only matches via
+`Intl.Locale`.
+
+## Development
+
+- `bun test` -- the test suite
+- `bun run build` -- bundle `src/` into `dist/`
+- Source files go in `src/`, test files in `test/`

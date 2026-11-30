@@ -27,9 +27,7 @@
     "plugin": ["@skillit/typedoc"],
     "llmsTxt": true,
     "llmsTxtOutDir": "docs", // Must be root of the place it's being served from
-    "out": "./docs/api",
-    "projectDocuments": ["guides/**/*.md"],
-    "readme": "website_landing.md", // delete this to use the README
+    "out": "./docs",
     "searchInDocuments": true,
     "navigationLinks": {
         // add topbar links for quick navigation

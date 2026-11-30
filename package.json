@@ -1,14 +1,13 @@
 {
-    "name": "edit_me",
-    "private": true,
-    "version": "???",
-    "description": "",
+    "name": "@r47onfire/lyra",
+    "version": "0.1.0",
+    "description": "A game-oriented string substitution library: dotted-key catalogs with redirects, pipe filters with template arguments, and Inform-style random text.",
     "main": "src/index.ts",
     "type": "module",
     "sideEffects": false,
     "scripts": {
         "build": "bun run scripts/build.ts",
-        "build:website": "bun run --sequential clean:dist clean:docs prepare build:docs && bun run scripts/build-website.ts",
+        "build:website": "bun run --sequential clean:dist clean:docs prepare build:docs",
         "build:docs": "bun typedoc",
         "dev": "bun run --parallel \"dev:*\"",
         "dev:serve": "python3 -m http.server -d docs",
@@ -28,9 +27,16 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/r47onfire/bun-typescript-template.git"
+        "url": "https://github.com/r47onfire/lyra.git"
     },
-    "keywords": [],
+    "keywords": [
+        "strings",
+        "templates",
+        "substitution",
+        "i18n",
+        "localization",
+        "games"
+    ],
     "author": "",
     "license": "AGPL-3.0-only",
     "devDependencies": {
@@ -46,5 +52,8 @@
         "prismjs": "^1.30.0",
         "@skillit/typedoc": "^2.0.4",
         "typedoc": "^0.28.20"
+    },
+    "dependencies": {
+        "@r47onfire/game-math": "github:r47onfire/game-math"
     }
 }

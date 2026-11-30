@@ -1,0 +1,73 @@
+# Functions
+
+## parse
+
+### `parseTemplate`
+Parses a template string into a node list. Throws a SubstitutionError
+on malformed templates.
+```ts
+parseTemplate(src: string): TemplateNode[]
+```
+**Parameters:**
+- `src: string`
+**Returns:** `TemplateNode[]`
+
+## catalog
+
+### `redirect`
+Creates a Redirect node for a catalog tree.
+```ts
+redirect(target: string): Redirect
+```
+**Parameters:**
+- `target: string`
+**Returns:** `Redirect`
+
+### `resolveKey`
+Resolves a dotted key against a tree, following redirects.
+```ts
+resolveKey(root: unknown, key: string, context: Record<string, unknown>): unknown
+```
+**Parameters:**
+- `root: unknown`
+- `key: string`
+- `context: Record<string, unknown>`
+**Returns:** `unknown` — `undefined` when the key does not resolve (a missing segment, a
+  segment applied to a leaf value, or an empty tree)
+**Throws:** SubstitutionError - For a redirect whose target needs a
+  missing context key, and redirect cycles
+
+## format
+
+### `format`
+One-shot formatting with a throwaway formatter: no catalog, empty context.
+```ts
+format(template: string, data?: unknown, options?: FormatterOptions): string
+```
+**Parameters:**
+- `template: string`
+- `data: unknown` (optional)
+- `options: FormatterOptions` (optional)
+**Returns:** `string`
+
+### `stringifyValue`
+Turns a pipeline's final value into output text.
+```ts
+stringifyValue(value: unknown): string
+```
+**Parameters:**
+- `value: unknown`
+**Returns:** `string`
+
+## locale
+
+### `pickLanguage`
+Picks the best match for `preferred` out of `available`, or `undefined` when
+nothing scores at all. Ties go to the earliest available language.
+```ts
+pickLanguage(available: string[], preferred: string[]): string | undefined
+```
+**Parameters:**
+- `available: string[]`
+- `preferred: string[]`
+**Returns:** `string | undefined`
