@@ -1,16 +1,17 @@
 # Functions
 
-## parse
+## autoproperty
 
-### `parseTemplate`
-Parses a template string into a node list. Throws a SubstitutionError
-on malformed templates.
+### `autopropertyDeep`
+Wraps a plain object (a fresh one by default) so that any missing string key
+read through it creates a new empty namespace on the spot, at any depth. See
+the module documentation for the exact rules.
 ```ts
-parseTemplate(src: string): TemplateNode[]
+autopropertyDeep(root: object): AutoNamespace
 ```
 **Parameters:**
-- `src: string`
-**Returns:** `TemplateNode[]`
+- `root: object` — default: `{}`
+**Returns:** `AutoNamespace`
 
 ## catalog
 
@@ -71,3 +72,15 @@ pickLanguage(available: string[], preferred: string[]): string | undefined
 - `available: string[]`
 - `preferred: string[]`
 **Returns:** `string | undefined`
+
+## parse
+
+### `parseTemplate`
+Parses a template string into a node list. Throws a SubstitutionError
+on malformed templates.
+```ts
+parseTemplate(src: string): TemplateNode[]
+```
+**Parameters:**
+- `src: string`
+**Returns:** `TemplateNode[]`

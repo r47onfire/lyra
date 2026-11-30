@@ -1,14 +1,5 @@
 # Classes
 
-## parse
-
-### `SubstitutionError`
-An error in a template or while formatting one.
-*extends `Error`*
-```ts
-constructor(message?: string): SubstitutionError
-```
-
 ## catalog
 
 ### `Redirect`
@@ -46,3 +37,12 @@ constructor(options: FormatterOptions): Formatter
 - `lookup(key: string, data?: unknown): string` — Resolves a catalog key (following redirects) and formats the string found
 there against per-call data. A missing key returns the key itself,
 Minecraft `.lang` style; a non-string value is stringified.
+
+## parse
+
+### `SubstitutionError`
+An error in a template or while formatting one.
+*extends `Error`*
+```ts
+constructor(message?: string): SubstitutionError
+```

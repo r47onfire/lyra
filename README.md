@@ -4,7 +4,7 @@ A game-oriented string substitution library.
 
 - **Templates** with `{key|filter{arg}}` placeholders -- Python
   `str.format`-flavored keys, Jinja-flavored pipes, and filter arguments that
-  are brace-delimited templates themselves, almost like jq filters but with
+  are brace-delimited templates themselves, almost like `jq` filters but with
   strings.
 - **Catalogs**: nested trees of templates addressed by dotted keys, Minecraft
   `.lang` style -- keys are abstract and nothing is looked up until a string is

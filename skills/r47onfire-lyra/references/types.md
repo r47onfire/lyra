@@ -1,39 +1,16 @@
 # Types & Enums
 
-## parse
+## autoproperty
 
-### `FilterCall`
-One filter invocation in a pipeline: a name plus its arguments.
+### `AutoNamespace`
+A self-extending namespace tree: every string key is readable and writable.
+`constructor` and `hasOwnProperty` are declared explicitly because they
+autovivify like any other key at runtime, but TypeScript would otherwise type
+them as the inherited `Object` members. (`toString` and `valueOf` keep their
+inherited types on purpose: they are probed keys and do not autovivify.)
 **Properties:**
-- `name: string`
-- `args: TemplateArg[]`
-
-### `PlaceholderNode`
-A `{...}` substitution.
-**Properties:**
-- `kind: "placeholder"`
-- `key: TemplateNode[] | null` — The key, as a template: it may itself contain placeholders (nested keys),
-which are formatted first to produce the dotted key string. Null for a
-headless pipeline.
-- `filters: FilterCall[]`
-- `source: string` — The raw source text of this placeholder, braces included.
-
-### `TemplateArg`
-A brace-delimited template used as a filter argument.
-**Properties:**
-- `nodes: TemplateNode[]`
-- `source: string` — The raw source text between the braces.
-
-### `TemplateNode`
-```ts
-TextNode | PlaceholderNode
-```
-
-### `TextNode`
-A literal run of text in a template.
-**Properties:**
-- `kind: "text"`
-- `text: string`
+- `constructor: any`
+- `hasOwnProperty: any`
 
 ## format
 
@@ -68,3 +45,38 @@ What a missing key does when it has no filters to consume it.
 ```ts
 "keep" | "empty" | "throw"
 ```
+
+## parse
+
+### `FilterCall`
+One filter invocation in a pipeline: a name plus its arguments.
+**Properties:**
+- `name: string`
+- `args: TemplateArg[]`
+
+### `PlaceholderNode`
+A `{...}` substitution.
+**Properties:**
+- `kind: "placeholder"`
+- `key: TemplateNode[] | null` — The key, as a template: it may itself contain placeholders (nested keys),
+which are formatted first to produce the dotted key string. Null for a
+headless pipeline.
+- `filters: FilterCall[]`
+- `source: string` — The raw source text of this placeholder, braces included.
+
+### `TemplateArg`
+A brace-delimited template used as a filter argument.
+**Properties:**
+- `nodes: TemplateNode[]`
+- `source: string` — The raw source text between the braces.
+
+### `TemplateNode`
+```ts
+TextNode | PlaceholderNode
+```
+
+### `TextNode`
+A literal run of text in a template.
+**Properties:**
+- `kind: "text"`
+- `text: string`

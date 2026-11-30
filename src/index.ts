@@ -1,17 +1,10 @@
 /** @module lyra */
-export {
-    SubstitutionError,
-    parseTemplate,
-    type FilterCall,
-    type PlaceholderNode,
-    type TemplateArg,
-    type TemplateNode,
-    type TextNode,
-} from "./parse";
+export { autopropertyDeep, type AutoNamespace } from "./autoproperty";
+export { builtinFilters } from "./builtins";
 export { Redirect, redirect, resolveKey } from "./catalog";
 export {
-    Formatter,
     format,
+    Formatter,
     stringifyValue,
     type FilterFunction,
     type FilterHelpers,
@@ -20,5 +13,13 @@ export {
     type LazyArg,
     type OnMissing,
 } from "./format";
-export { builtinFilters } from "./builtins";
 export { pickLanguage } from "./locale";
+export {
+    parseTemplate,
+    SubstitutionError,
+    type FilterCall,
+    type PlaceholderNode,
+    type TemplateArg,
+    type TemplateNode,
+    type TextNode,
+} from "./parse";
