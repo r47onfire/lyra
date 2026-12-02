@@ -21,7 +21,7 @@ Ambient context values, such as `lang` and `inputType`.
 
 The randomness source for the chooser filters.
 
-**Type:** `() => number`
+**Type:** `RandomSource`
 
 #### onMissing
 

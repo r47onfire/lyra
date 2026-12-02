@@ -22,7 +22,7 @@ What a missing key does when it has no filters to consume it.
 
 ### `LazyArg`
 **Properties:**
-- `source: string` — The raw source text between the argument's braces.
+- `source: string` — The raw source text between the argument's delimiters.
 
 ### `FormatContext`
 The ambient state shared by every format operation of one formatter.
@@ -55,10 +55,13 @@ A literal run of text in a template.
 - `text: string`
 
 ### `TemplateArg`
-A brace-delimited template used as a filter argument.
+A delimited template used as a filter argument. The delimiters may be `{}`,
+`[]` or `()` (and must match), so an argument can use whichever pair its own
+text does not contain: `[]` suits arguments that contain placeholders, like
+`map[lang.{.}.name]`.
 **Properties:**
 - `nodes: TemplateNode[]`
-- `source: string` — The raw source text between the braces.
+- `source: string` — The raw source text between the delimiters.
 
 ### `FilterCall`
 One filter invocation in a pipeline: a name plus its arguments.
@@ -70,7 +73,7 @@ One filter invocation in a pipeline: a name plus its arguments.
 A `{...}` substitution.
 **Properties:**
 - `kind: "placeholder"`
-- `key: TemplateNode[] | null` — The key, as a template: it may itself contain placeholders (nested keys),
+- `key: TemplateNode[] | undefined` — The key, as a template: it may itself contain placeholders (nested keys),
 which are formatted first to produce the dotted key string. Null for a
 headless pipeline.
 - `filters: FilterCall[]`

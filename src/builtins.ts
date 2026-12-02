@@ -4,9 +4,8 @@
  */
 
 import { Random_shuffle_inPlace } from "@r47onfire/game-math";
-import { resolveKey } from "./catalog";
-import { SubstitutionError } from "./parse";
 import type { FilterFunction } from "./format";
+import { SubstitutionError } from "./parse";
 
 const typeFilter: FilterFunction = (value) => {
     if (value === null) return "null";
@@ -15,7 +14,7 @@ const typeFilter: FilterFunction = (value) => {
     // Avoid minifier-renamed names
     if (
         !/native code/.test(cons.toString()) &&
-        !/^\p{XID_Start}\p{XID_Continue}{0,2}$/u.test(cons.name)
+        !/^\p{XID_Continue}{1,3}$/u.test(cons.name)
     )
         return cons.name;
     return typeof value;
@@ -35,29 +34,35 @@ const joinFilter: FilterFunction = (value, args, helpers) => {
 };
 
 /**
- * Plucks a path out of every element of an array: `{items|map{.id}}`.
+ * Maps every element of an array through a key template:
+ * `{.availableLanguages|map[lang.{.}.name]}`.
  *
- * The one argument is a dotted path anchored at the element, jq-style:
- * `.id`, `.a.b`, `.0` (an array index), or `.` alone for the element itself.
+ * The one argument is a key template. It is formatted once per element with the
+ * element as the data -- so `{.}` is the element itself and `{.id}` is its `id`
+ * field -- and the resulting key is resolved with the usual lookup order, the
+ * element counting as the data. A bare dot-path argument (`.id`, `.a.b`, `.`)
+ * is the common case: it formats to itself and plucks that path out of each
+ * element.
+ *
  * The result is a new array of the resolved values, raw -- not stringified --
- * so it composes with whatever filter comes next. A path that does not
- * resolve on an element yields `undefined` in that slot. A non-array input
- * is returned unchanged.
+ * so it composes with whatever filter comes next. A key that does not resolve
+ * on an element yields `undefined` in that slot. A non-array input is returned
+ * unchanged.
  */
 const mapFilter: FilterFunction = (value, args, helpers) => {
     if (!Array.isArray(value)) return value;
-    const source = args[0]?.source;
-    if (source === undefined || !source.startsWith(".")) {
+    const arg = args[0];
+    if (arg === undefined) {
         throw new SubstitutionError(
-            'map needs one path argument starting with ".", like {.id}',
+            "map needs one key-template argument, like [lang.{.}.name]",
         );
     }
-    const path = source.slice(1);
-    return value.map((element) =>
-        path === ""
-            ? element
-            : resolveKey(element, path, helpers.context.values),
-    );
+    return value.map((element) => {
+        const key = helpers.format(arg.source, element);
+        return key.startsWith(".")
+            ? helpers.lookup(key, element)
+            : helpers.lookup(key);
+    });
 };
 
 /**
@@ -77,13 +82,6 @@ const switchFilter: FilterFunction = (value, args) => {
     return "";
 };
 
-/**
- * Builds one of the Inform-style chooser filters. A chooser ignores its input
- * value (which is what lets it head a headless pipeline), picks one of its
- * argument templates, and formats only that one. Its state lives in the format
- * context, keyed by the filter name and the encoded argument sources, so two
- * textually different substitutions never share state.
- */
 const chooser = (
     name: string,
     pick: (

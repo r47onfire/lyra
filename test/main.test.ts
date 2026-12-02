@@ -67,6 +67,22 @@ describe("keys and values", () => {
         expect(f.format("{lang}")).toBe("en");
         expect(f.format("{lang}", { lang: "fr" })).toBe("fr");
     });
+
+    test("bare and dotted keys alike fall back through every tree", () => {
+        const f = new Formatter({
+            catalog: { y: "catalog" },
+            context: { z: "context" },
+        });
+        expect(f.format("{x}", { x: "data" })).toBe("data");
+        expect(f.format("{.x}", { x: "data" })).toBe("data");
+        expect(f.format("{.y}")).toBe("catalog");
+        expect(f.format("{z}")).toBe("context");
+    });
+
+    test("a lone dot is the whole data object", () => {
+        expect(format("{.|type}", [1, 2])).toBe("array");
+        expect(format("{.}", "hello")).toBe("hello");
+    });
 });
 
 describe("missing keys", () => {
@@ -98,7 +114,7 @@ describe("filters", () => {
         expect(format("{0|type}", [null])).toBe("null");
         expect(format("{0|type}", [[1]])).toBe("array");
         expect(format("{0|type}", [{ a: 1 }])).toBe("object");
-        class FooBar { }
+        class FooBar {}
         expect(format("{0|type}", [new FooBar()])).toBe("FooBar");
     });
 
@@ -111,8 +127,37 @@ describe("filters", () => {
 
     test("filter argument is a template", () => {
         expect(
-            format("{items|join{{sep}}}", { items: [1, 2, 3], sep: "-" }),
+            format("{items|join[{sep}]}", { items: [1, 2, 3], sep: "-" }),
         ).toBe("1-2-3");
+    });
+
+    test("delimiters only match their own pair", () => {
+        // the } of the inner placeholder does not close the [] argument
+        expect(
+            format("{.items|join[{.sep}]}", { items: [1, 2, 3], sep: "-" }),
+        ).toBe("1-2-3");
+        // a ] inside a {} argument is literal text
+        expect(format("{.items|join{]}}", { items: [1, 2, 3] })).toBe("1]2]3");
+        // a } inside a () argument is literal text
+        expect(format("{.items|join(})}", { items: [1, 2, 3] })).toBe("1}2}3");
+    });
+
+    test("map redirect", () => {
+        expect(
+            format("{order|map{items.{.}}}", {
+                order: [0, 2, 1, 2, 0, 1],
+                items: ["a", "b", "c"],
+            }),
+        ).toBe("a,c,b,c,a,b");
+    });
+
+    test("arguments may be delimited with [] or () too", () => {
+        const data = { items: ["a", "b", "c"] };
+        expect(format("{items|join[+]}", data)).toBe("a+b+c");
+        expect(format("{items|join(, )}", data)).toBe("a, b, c");
+        expect(
+            format("{role|switch[admin]{Administrator}}", { role: "admin" }),
+        ).toBe("Administrator");
     });
 
     test("bare array stringifies", () => {
@@ -122,7 +167,7 @@ describe("filters", () => {
     describe("switch", () => {
         test("switch", () => {
             const template =
-                "{role|switch{admin}{Administrator}{member}{Member}{Unknown role}}";
+                "{role|switch[admin]{Administrator}[member]{Member}(Unknown role)}";
             expect(format(template, { role: "admin" })).toBe("Administrator");
             expect(format(template, { role: "member" })).toBe("Member");
             expect(format(template, { role: "guest" })).toBe("Unknown role");
@@ -130,15 +175,17 @@ describe("filters", () => {
 
         test("no default", () => {
             expect(
-                format("{role|switch{admin}{Administrator}}", { role: "guest" }),
+                format("{role|switch[admin]{Administrator}}", {
+                    role: "guest",
+                }),
             ).toBe("");
         });
         test("unselected case is never evaluated", () => {
             const f = new Formatter();
-            const template = "{x|switch{a}{A}{b}{{|cycle{p}{q}}}}";
+            const template = "{x|switch[a](A)[b]({|cycle[p][q]})}";
             expect(f.format(template, { x: "a" })).toBe("A");
             // The cycle in the unselected case must not have advanced.
-            expect(f.format("{|cycle{p}{q}}")).toBe("p");
+            expect(f.format("{|cycle(p)(q)}")).toBe("p");
             expect(f.format(template, { x: "b" })).toBe("q");
         });
     });
@@ -149,30 +196,37 @@ describe("filters", () => {
             shout: (value: unknown) => String(value).toUpperCase(),
         };
         expect(format("{name|shout}", data)).toBe("HELLO");
+        expect(format("{|shout}", data)).toBe("UNDEFINED");
     });
 
     describe("map", () => {
         test("map", () => {
             const data = { items: [{ id: "a" }, { id: "b" }, { id: "c" }] };
-            expect(format("{items|map{.id}|join{..}}", data)).toBe("a..b..c");
+            expect(format("{items|map[.id]|join[..]}", data)).toBe("a..b..c");
         });
 
         test("with .", () => {
-            expect(format("{items|map{.}|join{-}}", { items: [1, 2, 3] })).toBe(
+            expect(format("{items|map[.]|join[-]}", { items: [1, 2, 3] })).toBe(
                 "1-2-3",
             );
         });
 
         test("walks paths", () => {
             const data = { items: [{ a: { b: "x" } }, { a: { b: "y" } }] };
-            expect(format("{items|map{.a.b}|join}", data)).toBe("x,y");
-            const rows = { rows: [[1, 2], [3, 4]] };
-            expect(format("{rows|map{.1}|join}", rows)).toBe("2,4");
+            expect(format("{items|map[.a.b]|join}", data)).toBe("x,y");
+            expect(
+                format("{rows|map[.1]|join}", {
+                    rows: [
+                        [1, 2],
+                        [3, 4],
+                    ],
+                }),
+            ).toBe("2,4");
         });
 
-        test("leaves an unresolvable path empty", () => {
+        test("leaves an unresolvable key empty", () => {
             const data = { items: [{ id: "a" }, {}] };
-            expect(format("{items|map{.id}|join{..}}", data)).toBe("a..");
+            expect(format("{items|map[.id]|join[..]}", data)).toBe("a..");
         });
 
         test("returns raw values, not strings", () => {
@@ -180,23 +234,56 @@ describe("filters", () => {
                 items: [{ n: 1 }, { n: 2 }],
                 check: (value: unknown) =>
                     Array.isArray(value) &&
-                        value.every((v) => typeof v === "number")
+                    value.every((v) => typeof v === "number")
                         ? "raw"
                         : "cooked",
             };
-            expect(format("{items|map{.n}|check}", data)).toBe("raw");
+            expect(format("{items|map[.n]|check}", data)).toBe("raw");
         });
 
         test("on a non-array is a no-op", () => {
-            expect(format("{x|map{.id}}", { x: "hello" })).toBe("hello");
+            expect(format("{x|map[.id]}", { x: "hello" })).toBe("hello");
         });
 
-        test("without a path argument is an error", () => {
+        test("without an argument is an error", () => {
             expect(() => format("{items|map}", { items: [] })).toThrow(
                 SubstitutionError,
             );
-            expect(() => format("{items|map{id}}", { items: [] })).toThrow(
-                SubstitutionError,
+        });
+
+        test("a bare key template reads the catalog for every element", () => {
+            const f = new Formatter({ catalog: { unit: "pts" } });
+            expect(f.format("{items|map[unit]|join}", { items: [1, 2] })).toBe(
+                "pts,pts",
+            );
+        });
+
+        test("a key template can build a catalog key from the element", () => {
+            const catalog = {
+                msg: redirect("{lang}"),
+                en: { languages: "Available languages:", comma: ", " },
+                ja: { languages: "利用可能な言語:", comma: "、" },
+                lang: {
+                    en: { name: "English" },
+                    es: { name: "Español" },
+                    ja: { name: "日本語" },
+                },
+            };
+            const f = new Formatter({
+                catalog,
+                context: {
+                    lang: "en",
+                    availableLanguages: ["en", "es", "ja"],
+                },
+            });
+            const s =
+                "{msg.languages} {availableLanguages|map[lang.{.}.name]|join[{msg.comma}]}";
+            expect(f.format(s)).toBe(
+                "Available languages: English, Español, 日本語",
+            );
+            f.context.values.lang = "ja";
+            expect(f.format(s)).toBe(
+                "利用可能な言語: English、Español、日本語",
             );
         });
     });

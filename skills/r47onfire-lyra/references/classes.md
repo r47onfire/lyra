@@ -25,7 +25,8 @@ constructor(target: string): Redirect
 A formatter bound to a catalog and a context.
 
 Key lookup order is: the data passed to the call, then the catalog, then the
-context values. Filter lookup order is: data, catalog, context, then the
+context values. A key may start with a dot, which changes nothing, except
+that a lone dot is the data itself. Filter names use the same order, then the
 built-in filters.
 ```ts
 constructor(options: FormatterOptions): Formatter

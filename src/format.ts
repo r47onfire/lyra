@@ -3,20 +3,21 @@
  * looked up from data, a catalog and a context, piped through filters.
  */
 
+import { RandomSource } from "@r47onfire/game-math";
+import { builtinFilters } from "./builtins";
+import { resolveKey } from "./catalog";
 import {
     SubstitutionError,
     parseTemplate,
     type PlaceholderNode,
     type TemplateNode,
 } from "./parse";
-import { resolveKey } from "./catalog";
-import { builtinFilters } from "./builtins";
 
 /** What a missing key does when it has no filters to consume it. */
 export type OnMissing = "keep" | "empty" | "throw";
 
 export interface LazyArg {
-    /** The raw source text between the argument's braces. */
+    /** The raw source text between the argument's delimiters. */
     readonly source: string;
     /** Formats the argument's template in the current data and context. */
     get(): string;
@@ -42,10 +43,18 @@ export interface FormatContext {
 export interface FilterHelpers {
     readonly context: FormatContext;
     /**
-     * Formats a template string in the current data and context If `data2` is
-     * given, replaces the data.
+     * Formats a template string in the current data and context
+     *
+     * @param {unknown} data2 - If given, it replaces the data.
      */
-    format(template: string, data?: unknown): string;
+    format(template: string, data2?: unknown): string;
+    /**
+     * Resolves a key with the same lookup order as a placeholder.
+     *
+     * @param {unknown} data2 - If given, it replaces the data.
+     * @returns Undefined when the key does not resolve.
+     */
+    lookup(key: string, data2?: unknown): unknown;
 }
 
 /**
@@ -72,7 +81,7 @@ export interface FormatterOptions {
      *
      * @default Math.random
      */
-    rng?: () => number;
+    rng?: RandomSource;
     /**
      * What a missing key does.
      *
@@ -104,7 +113,8 @@ export function stringifyValue(value: unknown): string {
  * A formatter bound to a catalog and a context.
  *
  * Key lookup order is: the data passed to the call, then the catalog, then the
- * context values. Filter lookup order is: data, catalog, context, then the
+ * context values. A key may start with a dot, which changes nothing, except
+ * that a lone dot is the data itself. Filter names use the same order, then the
  * built-in filters.
  */
 export class Formatter {
@@ -165,9 +175,11 @@ export class Formatter {
     }
 
     #lookupValue(key: string, data: unknown): unknown {
+        if (key === ".") return data;
+        const path = key.startsWith(".") ? key.slice(1) : key;
         for (const tree of [data, this.#catalog, this.context.values]) {
             if (tree === undefined || tree === null) continue;
-            const value = resolveKey(tree, key, this.context.values);
+            const value = resolveKey(tree, path, this.context.values);
             if (value !== undefined) return value;
         }
         return undefined;
@@ -192,8 +204,8 @@ export class Formatter {
             );
         }
         let value: unknown;
-        if (node.key === null) {
-            value = null;
+        if (node.key === undefined) {
+            value = undefined;
         } else {
             const key = this.#formatNodes(node.key, data, [
                 node.source,
@@ -230,6 +242,8 @@ export class Formatter {
                     node.source,
                     ...chain,
                 ]),
+            lookup: (key, data2: unknown = data) =>
+                this.#lookupValue(key, data2),
         };
         for (const call of node.filters) {
             const fn = this.#lookupFilter(call.name, data);

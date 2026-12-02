@@ -15,11 +15,11 @@ import { Formatter, redirect, pickLanguage } from "@r47onfire/lyra";
 
 const catalog = {
     msg: redirect("{lang}"),
-    en: { welcome: "Hello, {name}! You have {items.length} items." },
-    es: { welcome: "Hola, {name}! Tienes {items.length} cosas." },
+    en: { welcome: "Hello, {.name}! You have {.items.length} items." },
+    es: { welcome: "Hola, {.name}! Tienes {.items.length} cosas." },
     ja: {
         welcome:
-            "こんにちは、{name}さん！{items.length}個のアイテムをお持ちです。",
+            "こんにちは、{.name}さん！{.items.length}個のアイテムをお持ちです。",
     },
 };
 
@@ -47,7 +47,7 @@ read through it creates a new empty namespace on the spot, at any depth), `AutoN
 its arguments, and returns the next value)
 **locale:** `pickLanguage` (Picks the best match for `preferred` out of `available`, or `undefined` when
 nothing scores at all)
-**parse:** `parseTemplate` (Parses a template string into a node list), `SubstitutionError` (An error in a template or while formatting one), `TextNode` (A literal run of text in a template), `TemplateArg` (A brace-delimited template used as a filter argument), `FilterCall` (One filter invocation in a pipeline: a name plus its arguments), `PlaceholderNode` (A `{), `TemplateNode`
+**parse:** `parseTemplate` (Parses a template string into a node list), `SubstitutionError` (An error in a template or while formatting one), `TextNode` (A literal run of text in a template), `TemplateArg` (A delimited template used as a filter argument), `FilterCall` (One filter invocation in a pipeline: a name plus its arguments), `PlaceholderNode` (A `{), `TemplateNode`
 **builtins:** `builtinFilters`
 
 ## References
