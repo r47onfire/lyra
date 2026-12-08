@@ -6,12 +6,19 @@
 Wraps a plain object (a fresh one by default) so that any missing string key
 read through it creates a new empty namespace on the spot, at any depth.
 (Arrays and class instances are ignored; only plain objects are extended, and
-only if it's not a well-known key like `then` or `valueOf`.)
+only if it's not a well-known key like `then` or `valueOf` or `constructor`.)
+Existence (`in`, `Reflect.has`) uses the same logic, so a key that would be
+auto-created if gotten counts as present even if it doesn't currently exist.
+
+The optional filter can exempt keys from all of this; an exempt key is
+treated as an ordinary property, so reads and existence checks alike see only
+what is really there.
 ```ts
-autopropertyDeep(root: object): AutoNamespace
+autopropertyDeep(root: object, filter?: AutopropertyFilter): AutoNamespace
 ```
 **Parameters:**
 - `root: object` — default: `{}`
+- `filter: AutopropertyFilter` (optional)
 **Returns:** `AutoNamespace`
 
 ## catalog

@@ -2,15 +2,17 @@
 
 ## autoproperty
 
+### `AutopropertyFilter`
+Decides whether a missing key may be turned into a namespace. A key the
+filter rejects stays an ordinary property: reads find whatever the target (or
+its prototype) really holds, and existence checks agree. A host can use this
+to protect its own specially-treated duck-typed members.
+```ts
+(key: string) => boolean
+```
+
 ### `AutoNamespace`
-A self-extending namespace tree: every string key is readable and writable.
-`constructor` and `hasOwnProperty` are declared explicitly because they
-autovivify like any other key at runtime, but TypeScript would otherwise type
-them as the inherited `Object` members. (`toString` and `valueOf` keep their
-inherited types on purpose: they are probed keys and do not autovivify.)
-**Properties:**
-- `constructor: any`
-- `hasOwnProperty: any`
+A self-extending namespace tree.
 
 ## format
 

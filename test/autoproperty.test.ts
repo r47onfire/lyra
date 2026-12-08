@@ -20,14 +20,6 @@ test("identity is stable across reads", () => {
     expect(x.foo.bar).toBe(x.foo.bar);
 });
 
-test("inherited names autovivify instead of returning the member", () => {
-    const x = autopropertyDeep();
-    x.constructor.label = "b";
-    x.hasOwnProperty.label = "c";
-    expect(x.constructor).toEqual({ label: "b" });
-    expect(x.hasOwnProperty).toEqual({ label: "c" });
-});
-
 test("intrinsic behavior is not changed", () => {
     const x = autopropertyDeep();
     x.a.b = 1;
@@ -109,6 +101,49 @@ test("a child of a frozen node is returned raw, not wrapped", () => {
     const x = autopropertyDeep(raw);
     expect(x.child).toBe(raw.child);
     expect(x.child.leaf).toBe(1);
+});
+
+test("the in operator agrees with reads, and creates nothing", () => {
+    const x = autopropertyDeep();
+    expect("anything" in x).toBeTrue();
+    expect(Reflect.has(x, "anything")).toBeTrue();
+    expect(Object.keys(x)).toEqual([]);
+    expect("toString" in x).toBeTrue();
+    expect("then" in x).toBeFalse();
+    expect("toJSON" in x).toBeFalse();
+    x.a = 1;
+    expect("a" in x).toBeTrue();
+});
+
+test("in on a frozen node reports only what is really there", () => {
+    const x = autopropertyDeep();
+    x.a.b = 1;
+    Object.freeze(x.a);
+    expect("b" in x.a).toBeTrue();
+    expect("missing" in x.a).toBeFalse();
+});
+
+test("a filter keeps rejected keys ordinary", () => {
+    const noDunders = (key: string) => !key.startsWith("__");
+    const x = autopropertyDeep({}, noDunders);
+    expect((x as any).__getattr__).toBeUndefined();
+    expect("__getattr__" in x).toBeFalse();
+    expect(Object.keys(x)).toEqual([]);
+    x.en.welcome = "Hello";
+    expect(x.en.welcome).toBe("Hello");
+    expect("en" in x).toBeTrue();
+    // the filter applies at any depth
+    expect((x.en as any).__getattr__).toBeUndefined();
+    expect("__getattr__" in x.en).toBeFalse();
+});
+
+test("a filtered key that is really there reads back, unextended", () => {
+    const noDunders = (key: string) => !key.startsWith("__");
+    const x = autopropertyDeep({}, noDunders);
+    (x as any).__meta__ = { leaf: 1 };
+    expect("__meta__" in x).toBeTrue();
+    expect((x as any).__meta__).toEqual({ leaf: 1 });
+    expect((x as any).__meta__.missing).toBeUndefined();
 });
 
 test("the built tree works directly as a Formatter catalog", () => {
