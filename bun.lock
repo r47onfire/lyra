@@ -37,7 +37,7 @@
 
     "@gerrit0/mini-shiki": ["@gerrit0/mini-shiki@3.23.0", "", { "dependencies": { "@shikijs/engine-oniguruma": "^3.23.0", "@shikijs/langs": "^3.23.0", "@shikijs/themes": "^3.23.0", "@shikijs/types": "^3.23.0", "@shikijs/vscode-textmate": "^10.0.2" } }, "sha512-bEMORlG0cqdjVyCEuU0cDQbORWX+kYCeo0kV1lbxF5bt4r7SID2l9bqsxJEM0zndaxpOUT7riCyIVEuqq/Ynxg=="],
 
-    "@r47onfire/game-math": ["@r47onfire/game-math@github:r47onfire/game-math#3877e12", { "dependencies": { "lib0": "^0.2.121" }, "hasInstallScript": true }, "r47onfire-game-math-3877e12", "sha512-YpLzJKGY3tOGlrUclcHqKyNsr7sC6uno1yKm4GWVana/s6/gI1R3cFFc0RhDFV2pIoa8arrmZjgq1cohMl/ElQ=="],
+    "@r47onfire/game-math": ["@r47onfire/game-math@github:r47onfire/game-math#fab265d", { "dependencies": { "lib0": "^0.2.121" }, "hasInstallScript": true }, "r47onfire-game-math-fab265d", "sha512-vppRJK7pOrDBN+B4JeX1M+jw6b7Oioldr9EPtYVxu/qzuK9ysZtYlr8iqgGxOGRMKUNcuwDLMkaANnGZf7rP+w=="],
 
     "@shikijs/engine-oniguruma": ["@shikijs/engine-oniguruma@3.23.0", "", { "dependencies": { "@shikijs/types": "3.23.0", "@shikijs/vscode-textmate": "^10.0.2" } }, "sha512-1nWINwKXxKKLqPibT5f4pAFLej9oZzQTsby8942OTlsJzOBZ0MWKiwzMsd+jhzu8YPCHAswGnnN1YtQfirL35g=="],
 
