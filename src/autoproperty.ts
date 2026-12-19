@@ -94,10 +94,70 @@ export interface AutoNamespace {
  * The optional filter can exempt keys from all of this; an exempt key is
  * treated as an ordinary property, so reads and existence checks alike see only
  * what is really there.
+ *
+ * The optional type parameter types the tree's shape (see
+ * {@link NestedCatalog}), so paths and leaf types are checked. Note the type
+ * claims the whole tree exists from the start: it catches typo'd paths, not
+ * forgotten assignments. For completeness checking, author the tree as a
+ * literal typed with NestedCatalog and merge it with {@link mergeNamespace}.
  */
-export const autopropertyDeep = (
+export const autopropertyDeep = <T extends object = AutoNamespace>(
     root: object = {},
     filter?: AutopropertyFilter,
-): AutoNamespace => {
-    return makeWrapper(filter)(root) as AutoNamespace;
+): T => {
+    return makeWrapper(filter)(root) as T;
+};
+
+type Nest<K extends string, Leaf> = K extends `${infer Head}.${infer Rest}`
+    ? { [P in Head]: Nest<Rest, Leaf> }
+    : { [P in K]: Leaf };
+type UnionToIntersection<U> = (U extends any ? (x: U) => void : never) extends (
+    x: infer I,
+) => void
+    ? I
+    : never;
+
+/**
+ * The nested namespace shape for a set of dotted keys: the type of the tree you
+ * get by assigning every key's leaf through {@link autopropertyDeep}. Typing a
+ * catalog literal with it makes missing and excess leaves type errors, so
+ * adding a key without its message does not compile:
+ *
+ *     const en: NestedCatalog<"msg.hello" | "msg.bye"> = {
+ *         msg: { hello: "Hello", bye: "Bye" },
+ *     };
+ */
+export type NestedCatalog<
+    Keys extends string,
+    Leaf = string,
+> = UnionToIntersection<Nest<Keys, Leaf>>;
+
+/**
+ * Deep-assigns `source` into `target`, creating intermediate namespaces as
+ * needed (via {@link autopropertyDeep}), and returns `target`. This is how
+ * separately-authored catalogs merge into one tree: each author type-checks
+ * their own literal against their own keys, and the host merges them here
+ * without pre-creating the shared prefixes.
+ */
+export const mergeNamespace = <T extends object>(
+    target: T,
+    source: object,
+): T => {
+    const into = autopropertyDeep<Record<string, any>>(target);
+    const from = source as Record<string, unknown>;
+    const keys = Object.keys(from);
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]!;
+        const value = from[key];
+        if (
+            typeof value === "object" &&
+            value !== null &&
+            !Array.isArray(value)
+        ) {
+            mergeNamespace(into[key], value);
+        } else {
+            into[key] = value;
+        }
+    }
+    return into as T;
 };

@@ -1,5 +1,12 @@
-import { describe, expect, test } from "bun:test";
-import { Formatter, Redirect, autopropertyDeep, redirect } from "../src/index";
+import { expect, test } from "bun:test";
+import {
+    Formatter,
+    NestedCatalog,
+    Redirect,
+    autopropertyDeep,
+    mergeNamespace,
+    redirect,
+} from "../src/index";
 test("builds a nested tree by assignment alone", () => {
     const x = autopropertyDeep();
     x.foo.bar.baz = 1;
@@ -153,4 +160,19 @@ test("the built tree works directly as a Formatter catalog", () => {
     strings.es.welcome = "Hola, {name}";
     const f = new Formatter({ catalog: strings, context: { lang: "es" } });
     expect(f.lookup("msg.welcome", { name: "Ada" })).toBe("Hola, Ada");
+});
+
+test("mergeNamespace deep-assigns into shared prefixes", () => {
+    const catalog: Record<string, any> = { en: { msg: { hello: "Hello" } } };
+    mergeNamespace(catalog, { en: { msg: { bye: "Bye" }, other: "x" } });
+    expect(catalog).toEqual({
+        en: { msg: { hello: "Hello", bye: "Bye" }, other: "x" },
+    });
+});
+
+test("NestedCatalog literal is completeness-checked", () => {
+    const en: NestedCatalog<"msg.hello" | "msg.bye"> = {
+        msg: { hello: "Hello", bye: "Bye" },
+    };
+    expect(en.msg.hello).toBe("Hello");
 });
