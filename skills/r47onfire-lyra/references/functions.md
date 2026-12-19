@@ -13,13 +13,33 @@ auto-created if gotten counts as present even if it doesn't currently exist.
 The optional filter can exempt keys from all of this; an exempt key is
 treated as an ordinary property, so reads and existence checks alike see only
 what is really there.
+
+The optional type parameter types the tree's shape (see
+NestedCatalog), so paths and leaf types are checked. Note the type
+claims the whole tree exists from the start: it catches typo'd paths, not
+forgotten assignments. For completeness checking, author the tree as a
+literal typed with NestedCatalog and merge it with mergeNamespace.
 ```ts
-autopropertyDeep(root: object, filter?: AutopropertyFilter): AutoNamespace
+autopropertyDeep<T>(root: object, filter?: AutopropertyFilter): T
 ```
 **Parameters:**
 - `root: object` — default: `{}`
 - `filter: AutopropertyFilter` (optional)
-**Returns:** `AutoNamespace`
+**Returns:** `T`
+
+### `mergeNamespace`
+Deep-assigns `source` into `target`, creating intermediate namespaces as
+needed (via autopropertyDeep), and returns `target`. This is how
+separately-authored catalogs merge into one tree: each author type-checks
+their own literal against their own keys, and the host merges them here
+without pre-creating the shared prefixes.
+```ts
+mergeNamespace<T>(target: T, source: object): T
+```
+**Parameters:**
+- `target: T`
+- `source: object`
+**Returns:** `T`
 
 ## catalog
 

@@ -41,7 +41,9 @@ One-shot formatting without a catalog is just `format(template, data)`.
 ## Quick Reference
 
 **autoproperty:** `autopropertyDeep` (Wraps a plain object (a fresh one by default) so that any missing string key
-read through it creates a new empty namespace on the spot, at any depth), `AutopropertyFilter` (Decides whether a missing key may be turned into a namespace), `AutoNamespace` (A self-extending namespace tree)
+read through it creates a new empty namespace on the spot, at any depth), `mergeNamespace` (Deep-assigns `source` into `target`, creating intermediate namespaces as
+needed (via autopropertyDeep), and returns `target`), `AutopropertyFilter` (Decides whether a missing key may be turned into a namespace), `AutoNamespace` (A self-extending namespace tree), `NestedCatalog` (The nested namespace shape for a set of dotted keys: the type of the tree you
+get by assigning every key's leaf through autopropertyDeep)
 **catalog:** `redirect` (Creates a Redirect node for a catalog tree), `resolveKey` (Resolves a dotted key against a tree, following redirects), `Redirect` (A catalog node that redirects a key prefix to another key)
 **format:** `stringifyValue` (Turns a pipeline's final value into output text), `format` (One-shot formatting with a throwaway formatter: no catalog, empty context), `Formatter` (A formatter bound to a catalog and a context), `OnMissing` (What a missing key does when it has no filters to consume it), `LazyArg`, `FormatContext` (The ambient state shared by every format operation of one formatter), `FilterHelpers` (What a filter is given to work with besides its input value and arguments), `FilterFunction` (A filter receives the pipeline's current value (raw, not stringified) plus
 its arguments, and returns the next value)

@@ -14,6 +14,19 @@ to protect its own specially-treated duck-typed members.
 ### `AutoNamespace`
 A self-extending namespace tree.
 
+### `NestedCatalog`
+The nested namespace shape for a set of dotted keys: the type of the tree you
+get by assigning every key's leaf through autopropertyDeep. Typing a
+catalog literal with it makes missing and excess leaves type errors, so
+adding a key without its message does not compile:
+
+    const en: NestedCatalog&lt;"msg.hello" | "msg.bye"&gt; = {
+        msg: { hello: "Hello", bye: "Bye" },
+    };
+```ts
+UnionToIntersection<Nest<Keys, Leaf>>
+```
+
 ## format
 
 ### `OnMissing`
