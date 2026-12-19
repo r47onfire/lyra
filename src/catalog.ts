@@ -91,7 +91,7 @@ export const resolveKey = (
 ): unknown => {
     if (key === ".") return context;
     let segments = key.split(".");
-    let hops: string[] = [];
+    const hops: string[] = [];
     for (;;) {
         let node = root;
         let i = 0;
